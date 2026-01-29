@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>彩虹条件卡｜三堆分拣（Demo）</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#111a2e;
+      --panel2:#0f172a;
+      --text:#e8f0ff;
+      --muted:rgba(232,240,255,.7);
+      --bd:rgba(255,255,255,.12);
+
+      --very:#22c55e;   /* 绿 */
+      --imp:#38bdf8;    /* 蓝 */
+      --no:#f97316;     /* 橘 */
+      --card:#0f1a33;
+
+      --radius:16px;
+      --shadow: 0 16px 45px rgba(0,0,0,.45);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "PingFang TC","Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
+      background:
+        radial-gradient(1100px 800px at 15% 15%, rgba(56,189,248,.18), transparent 60%),
+        radial-gradient(1000px 700px at 85% 20%, rgba(34,197,94,.16), transparent 60%),
+        radial-gradient(900px 650px at 60% 90%, rgba(249,115,22,.10), transparent 60%),
+        linear-gradient(180deg, #070b14 0%, #060916 100%);
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .wrap{max-width:1050px;margin:0 auto;padding:18px 14px 26px}
+    header{
+      display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;
+      margin-bottom:12px;
+    }
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.5}
+
+    .btn{
+      border:1px solid var(--bd);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease;
+      user-select:none;
+      font-weight:700;
+    }
+    .btn:hover{background:rgba(255,255,255,.10)}
+    .btn:active{transform:translateY(1px)}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+
+    .btn.very{border-color:rgba(34,197,94,.55); background:rgba(34,197,94,.12)}
+    .btn.imp{border-color:rgba(56,189,248,.55); background:rgba(56,189,248,.12)}
+    .btn.no{border-color:rgba(249,115,22,.55); background:rgba(249,115,22,.12)}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap:12px;
+    }
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr} }
+
+    .panel{
+      background:rgba(17,26,46,.72);
+      border:1px solid var(--bd);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+    .hd{
+      padding:12px 12px 10px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
+    }
+    .hd .title{font-size:13px;color:rgba(232,240,255,.92);font-weight:800}
+    .bd{padding:12px}
+
+    .progress{
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .bar{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(34,197,94,.9), rgba(56,189,248,.9), rgba(249,115,22,.85));
+      transition: width .2s ease;
+    }
+
+    .stage{
+      display:flex;flex-direction:column;gap:12px;
+      align-items:center;justify-content:center;
+      min-height:420px;
+    }
+
+    .card{
+      width:min(480px, 96%);
+      border-radius:20px;
+      background: rgba(15,26,51,.85);
+      border:1px solid rgba(255,255,255,.14);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+      overflow:hidden;
+      position:relative;
+    }
+    .cardTop{
+      padding:12px 12px 8px;
+      display:flex;justify-content:space-between;gap:10px;align-items:center;
+      background: rgba(0,0,0,.18);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .pill{
+      font-size:12px;
+      color:rgba(232,240,255,.85);
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06);
+    }
+    .pill.deck{border-color:rgba(56,189,248,.35)}
+    .pill.idx{border-color:rgba(255,255,255,.12)}
+    .cardBody{padding:14px 14px 16px}
+    .big{
+      font-size:34px;
+      font-weight:900;
+      letter-spacing:.3px;
+      margin:2px 0 8px;
+    }
+    .small{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.55;
+      margin:0;
+    }
+    .actions{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:10px;
+      padding:12px;
+      border-top:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.14);
+    }
+
+    .pile{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(15,23,42,.55);
+    }
+    .pile .left{display:flex;gap:10px;align-items:center;min-width:0}
+    .badge{
+      width:34px;height:34px;border-radius:12px;
+      display:grid;place-items:center;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.18);
+      flex:0 0 auto;
+      font-size:16px;
+    }
+    .pile .name{font-weight:900}
+    .pile .hint{color:var(--muted);font-size:12px;margin-top:2px}
+    .count{
+      font-size:18px;font-weight:900;
+      padding:6px 10px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.18);
+      flex:0 0 auto;
+    }
+
+    .rowBtns{display:flex;gap:8px;flex-wrap:wrap}
+    .btnSmall{padding:8px 10px;border-radius:10px;font-size:12px;font-weight:800}
+
+    /* modal */
+    .modal{
+      position:fixed;inset:0;
+      display:none;align-items:center;justify-content:center;
+      background:rgba(0,0,0,.55);
+      padding:16px;
+      z-index:99;
+    }
+    .modal.on{display:flex}
+    .modalCard{
+      width:min(860px, 98%);
+      background:rgba(10,16,30,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:18px;
+      box-shadow: 0 30px 90px rgba(0,0,0,.6);
+      overflow:hidden;
+    }
+    .modalHd{
+      padding:12px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;
+    }
+    .modalHd .ttl{font-weight:900}
+    .modalBd{
+      padding:12px;
+      max-height:min(70vh, 560px);
+      overflow:auto;
+    }
+    .list{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 820px){ .list{grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 560px){ .list{grid-template-columns: 1fr;} }
+    .mini{
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.06);
+      font-weight:900;
+    }
+
+    .footerNote{margin-top:10px;color:rgba(232,240,255,.55);font-size:12px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>彩虹条件卡｜三堆分拣 Demo</h1>
+        <div class="sub">
+          一疊 96 張牌（先用編號 1～96 代替內容）。每翻一張，你把它丟到：<b style="color:var(--very)">非常重要</b> / <b style="color:var(--imp)">重要</b> / <b style="color:var(--no)">不重要</b>。
+        </div>
+      </div>
+      <div class="rowBtns">
+        <button class="btn btnSmall" id="btnUndo" disabled>撤銷</button>
+        <button class="btn btnSmall" id="btnReset">重來</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- left: deck -->
+      <section class="panel">
+        <div class="hd">
+          <div class="title" id="statusText">正在分拣第 1 / 96 张</div>
+          <div style="width:220px;max-width:100%">
+            <div class="progress"><div class="bar" id="bar"></div></div>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="stage">
+            <div class="card" id="card">
+              <div class="cardTop">
+                <div class="pill deck">🂠 牌堆</div>
+                <div class="pill idx" id="cardIndexPill">1 / 96</div>
+              </div>
+              <div class="cardBody">
+                <div class="big" id="cardNo">#1</div>
+                <p class="small">（之後你給我 96 張內容時，我會把這裡換成真正的卡牌文案與分類顏色。）</p>
+              </div>
+              <div class="actions">
+                <button class="btn very" id="btnVery">非常重要</button>
+                <button class="btn imp" id="btnImp">重要</button>
+                <button class="btn no" id="btnNo">不重要</button>
+              </div>
+            </div>
+
+            <div class="footerNote" id="doneNote" style="display:none">
+              ✅ 96 張都分完了。右邊可以查看每一堆的清單。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- right: piles -->
+      <aside class="panel">
+        <div class="hd">
+          <div class="title">三堆牌桌</div>
+          <div class="rowBtns">
+            <button class="btn btnSmall" id="btnViewVery">查看</button>
+            <button class="btn btnSmall" id="btnViewImp">查看</button>
+            <button class="btn btnSmall" id="btnViewNo">查看</button>
+          </div>
+        </div>
+        <div class="bd" style="display:flex;flex-direction:column;gap:10px">
+          <div class="pile" id="pileVery">
+            <div class="left">
+              <div class="badge">💎</div>
+              <div>
+                <div class="name" style="color:var(--very)">非常重要</div>
+                <div class="hint">最核心、最不能退讓</div>
+              </div>
+            </div>
+            <div class="count" id="countVery">0</div>
+          </div>
+
+          <div class="pile" id="pileImp">
+            <div class="left">
+              <div class="badge">✨</div>
+              <div>
+                <div class="name" style="color:var(--imp)">重要</div>
+                <div class="hint">加分项、希望有</div>
+              </div>
+            </div>
+            <div class="count" id="countImp">0</div>
+          </div>
+
+          <div class="pile" id="pileNo">
+            <div class="left">
+              <div class="badge">🗑️</div>
+              <div>
+                <div class="name" style="color:var(--no)">不重要</div>
+                <div class="hint">無所謂、可放下</div>
+              </div>
+            </div>
+            <div class="count" id="countNo">0</div>
+          </div>
+
+          <div class="footerNote">
+            下一步（你確認這版 OK 之後）：我會把「96 張卡牌內容 + 八大分類顏色」接進來，並加上「從非常重要/重要收斂到 12，再到 5」的第二、三階段。
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal" id="modal">
+    <div class="modalCard">
+      <div class="modalHd">
+        <div class="ttl" id="modalTitle">查看</div>
+        <button class="btn btnSmall" id="btnClose">关闭</button>
+      </div>
+      <div class="modalBd">
+        <div class="list" id="modalList"></div>
+        <div class="footerNote" id="modalEmpty" style="display:none">這堆目前是空的。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 96 张卡：先用编号 1~96 当作内容 =====
+    const DECK = Array.from({length:96}, (_,i)=>({ id:i+1 }));
+
+    // 状态
+    let idx = 0; // 当前翻到第几张（0-based）
+    const piles = { very:[], imp:[], no:[] };
+    const history = []; // {cardId, pile}
+
+    // 元素
+    const el = {
+      cardNo: document.querySelector("#cardNo"),
+      statusText: document.querySelector("#statusText"),
+      cardIndexPill: document.querySelector("#cardIndexPill"),
+      bar: document.querySelector("#bar"),
+      doneNote: document.querySelector("#doneNote"),
+
+      countVery: document.querySelector("#countVery"),
+      countImp: document.querySelector("#countImp"),
+      countNo: document.querySelector("#countNo"),
+
+      btnVery: document.querySelector("#btnVery"),
+      btnImp: document.querySelector("#btnImp"),
+      btnNo: document.querySelector("#btnNo"),
+      btnUndo: document.querySelector("#btnUndo"),
+      btnReset: document.querySelector("#btnReset"),
+
+      btnViewVery: document.querySelector("#btnViewVery"),
+      btnViewImp: document.querySelector("#btnViewImp"),
+      btnViewNo: document.querySelector("#btnViewNo"),
+
+      modal: document.querySelector("#modal"),
+      modalTitle: document.querySelector("#modalTitle"),
+      modalList: document.querySelector("#modalList"),
+      modalEmpty: document.querySelector("#modalEmpty"),
+      btnClose: document.querySelector("#btnClose"),
+    };
+
+    function render(){
+      const total = DECK.length;
+      const done = idx;
+      const pct = (done/total)*100;
+      el.bar.style.width = pct.toFixed(2) + "%";
+
+      el.countVery.textContent = piles.very.length;
+      el.countImp.textContent  = piles.imp.length;
+      el.countNo.textContent   = piles.no.length;
+
+      el.btnUndo.disabled = history.length === 0;
+
+      if(idx >= total){
+        // 分拣完成
+        el.statusText.textContent = `已完成：96 / 96 张`;
+        el.cardIndexPill.textContent = `96 / 96`;
+        el.cardNo.textContent = `✅ 完成`;
+        el.btnVery.disabled = true;
+        el.btnImp.disabled = true;
+        el.btnNo.disabled = true;
+        el.doneNote.style.display = "block";
+        return;
+      }
+
+      // 继续分拣
+      const n = DECK[idx].id;
+      el.statusText.textContent = `正在分拣第 ${idx+1} / 96 张`;
+      el.cardIndexPill.textContent = `${idx+1} / 96`;
+      el.cardNo.textContent = `#${n}`;
+      el.btnVery.disabled = false;
+      el.btnImp.disabled = false;
+      el.btnNo.disabled = false;
+      el.doneNote.style.display = "none";
+    }
+
+    function put(pileKey){
+      if(idx >= DECK.length) return;
+      const card = DECK[idx];
+      piles[pileKey].push(card.id);
+      history.push({cardId: card.id, pile: pileKey});
+      idx++;
+      render();
+    }
+
+    function undo(){
+      const last = history.pop();
+      if(!last) return;
+      const arr = piles[last.pile];
+      const pos = arr.lastIndexOf(last.cardId);
+      if(pos >= 0) arr.splice(pos, 1);
+      idx = Math.max(0, idx-1);
+      render();
+    }
+
+    function resetAll(){
+      idx = 0;
+      piles.very = [];
+      piles.imp = [];
+      piles.no = [];
+      history.length = 0;
+      render();
+    }
+
+    function openPile(pileKey){
+      const nameMap = { very:"非常重要", imp:"重要", no:"不重要" };
+      el.modalTitle.textContent = `查看：${nameMap[pileKey]}（${piles[pileKey].length}）`;
+      el.modalList.innerHTML = "";
+
+      const list = piles[pileKey];
+      if(!list.length){
+        el.modalEmpty.style.display = "block";
+      }else{
+        el.modalEmpty.style.display = "none";
+        for(const id of list){
+          const div = document.createElement("div");
+          div.className = "mini";
+          div.textContent = `#${id}`;
+          el.modalList.appendChild(div);
+        }
+      }
+      el.modal.classList.add("on");
+    }
+
+    // 绑定
+    el.btnVery.addEventListener("click", ()=>put("very"));
+    el.btnImp.addEventListener("click",  ()=>put("imp"));
+    el.btnNo.addEventListener("click",   ()=>put("no"));
+    el.btnUndo.addEventListener("click", undo);
+    el.btnReset.addEventListener("click", resetAll);
+
+    el.btnViewVery.addEventListener("click", ()=>openPile("very"));
+    el.btnViewImp.addEventListener("click",  ()=>openPile("imp"));
+    el.btnViewNo.addEventListener("click",   ()=>openPile("no"));
+    el.btnClose.addEventListener("click", ()=>el.modal.classList.remove("on"));
+    el.modal.addEventListener("click", (e)=>{ if(e.target === el.modal) el.modal.classList.remove("on"); });
+
+    // 启动
+    render();
+  </script>
+</body>
+</html>
